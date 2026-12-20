@@ -1,0 +1,84 @@
+# Fontes RSS do Jornal Diário
+# Você pode adicionar ou remover qualquer feed RSS (incluindo qualquer Substack: https://NOME.substack.com/feed)
+
+secoes:
+  agenda_esportiva:
+    nome: "Agenda Esportiva e Onde Assistir Hoje"
+    feeds:
+      - nome: "Google News - Jogos de Hoje Onde Assistir"
+        url: "https://news.google.com/rss/search?q=%22jogos+de+hoje%22+%22onde+assistir%22+when:1d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+      - nome: "Google News - Agenda Esportiva Hoje"
+        url: "https://news.google.com/rss/search?q=(%22agenda+esportiva%22+OR+%22jogos+de+hoje%22)+(ge+OR+ESPN+OR+Lance+OR+UOL)+when:1d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+
+  vasco:
+    nome: "Vasco da Gama"
+    feeds:
+      - nome: "ge - Vasco"
+        url: "https://ge.globo.com/rss/ge/futebol/times/vasco/"
+      - nome: "Google News - Vasco"
+        url: "https://news.google.com/rss/search?q=Vasco+da+Gama+when:1d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+
+  tenis:
+    nome: "Tênis"
+    feeds:
+      - nome: "ge - Tênis"
+        url: "https://ge.globo.com/rss/ge/tenis/"
+      - nome: "Google News - Tênis ATP WTA"
+        url: "https://news.google.com/rss/search?q=(ATP+OR+WTA+OR+%22Jo%C3%A3o+Fonseca%22+OR+%22Bia+Haddad%22+OR+t%C3%AAnis)+when:1d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+
+  esportes:
+    nome: "Esportes"
+    feeds:
+      - nome: "ge - Capa"
+        url: "https://ge.globo.com/rss/ge/"
+      - nome: "ge - Futebol"
+        url: "https://ge.globo.com/rss/ge/futebol/"
+
+  politica:
+    nome: "Política"
+    feeds:
+      - nome: "ICL Notícias"
+        url: "https://iclnoticias.com.br/feed/"
+      - nome: "Revista Piauí"
+        url: "https://piaui.folha.uol.com.br/feed/"
+      - nome: "O Globo - Política"
+        url: "https://news.google.com/rss/search?q=site:oglobo.globo.com/politica+when:2d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+      - nome: "O Globo - Capa"
+        url: "https://oglobo.globo.com/rss.xml"
+
+  niteroi:
+    nome: "Niterói"
+    feeds:
+      - nome: "Google News - Niterói"
+        url: "https://news.google.com/rss/search?q=Niter%C3%B3i+when:1d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+      - nome: "A Tribuna RJ"
+        url: "https://www.atribunarj.com.br/feed/"
+      - nome: "Enfoco - Niterói"
+        url: "https://enfoco.com.br/feed/"
+
+  tecnologia:
+    nome: "Tecnologia"
+    feeds:
+      - nome: "O Globo - Tecnologia"
+        url: "https://news.google.com/rss/search?q=site:oglobo.globo.com+tecnologia+when:2d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+      - nome: "Tecnoblog"
+        url: "https://tecnoblog.net/feed/"
+      - nome: "Hacker News - Frontpage"
+        url: "https://hnrss.org/frontpage?points=150"
+
+  cronicas_substack:
+    nome: "Crônicas & Substack"
+    feeds:
+      - nome: "Revista Piauí (Crônicas e Ensaios)"
+        url: "https://piaui.folha.uol.com.br/feed/"
+      - nome: "O Globo - Opinião / Colunistas"
+        url: "https://news.google.com/rss/search?q=site:oglobo.globo.com/opiniao+when:3d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+      # Exemplos de Substacks brasileiros e internacionais — troque/adicione seus favoritos!
+      - nome: "Substack - Meio"
+        url: "https://www.canalmeio.com.br/feed/"
+      - nome: "Substack - Stratechery / Tech & Cultura (One Useful Thing)"
+        url: "https://www.oneusefulthing.org/feed"
+      - nome: "Substack - Garbage Day"
+        url: "https://www.garbageday.email/feed"
+      - nome: "Substack - The New Yorker / Essays (Astral Codex Ten)"
+        url: "https://www.astralcodexten.com/feed"

@@ -1,0 +1,74 @@
+name: Jornal Matinal para Kindle
+
+on:
+  schedule:
+    # Roda todo dia às 06:00 da manhã (horário de Brasília = 09:00 UTC)
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  gerar-e-enviar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Gerar e enviar jornal do dia
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
+          KINDLE_EMAIL: ${{ secrets.KINDLE_EMAIL }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.gmail.com' }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          JORNAL_NOME: ${{ vars.JORNAL_NOME || 'Matinal de Niterói' }}
+        run: python -u gerar_jornal.py
+
+      - name: Preparar pasta pública para o KOReader (GitHub Pages)
+        run: |
+          mkdir -p public
+          cp edicoes/latest.json public/
+          cp edicoes/*.epub public/
+          echo "<!doctype html><html><head><meta charset='utf-8'><title>Matinal de Niterói</title></head><body><h1>Matinal de Niterói</h1><p>Feed ativo em <a href='latest.json'>latest.json</a>.</p></body></html>" > public/index.html
+
+      - name: Upload do artefato para GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Salvar número da edição no histórico
+        run: |
+          git config user.name "Jornal Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add historico/estado.json
+          git diff --cached --quiet || git commit -m "chore: registra edição $(date +%Y-%m-%d)"
+          git push
+
+  publicar-koreader:
+    needs: gerar-e-enviar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar edição no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
