@@ -1,5 +1,8 @@
 # Fontes RSS do Jornal Diário
-# Você pode adicionar ou remover qualquer feed RSS (incluindo qualquer Substack: https://NOME.substack.com/feed)
+# Todos os feeds abaixo são diretos (sem links mascarados do Google News),
+# garantindo textos reais completos no Kindle.
+# Para adicionar qualquer Substack: https://NOME.substack.com/feed
+# (Se você for assinante pago de um Substack, pode usar seu link RSS privado oficial dele!)
 
 secoes:
   agenda_esportiva:
@@ -15,16 +18,16 @@ secoes:
     feeds:
       - nome: "ge - Vasco"
         url: "https://ge.globo.com/rss/ge/futebol/times/vasco/"
-      - nome: "Google News - Vasco"
-        url: "https://news.google.com/rss/search?q=Vasco+da+Gama+when:1d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
 
   tenis:
     nome: "Tênis"
     feeds:
       - nome: "ge - Tênis"
         url: "https://ge.globo.com/rss/ge/tenis/"
-      - nome: "Google News - Tênis ATP WTA"
-        url: "https://news.google.com/rss/search?q=(ATP+OR+WTA+OR+%22Jo%C3%A3o+Fonseca%22+OR+%22Bia+Haddad%22+OR+t%C3%AAnis)+when:1d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+      - nome: "TenisBrasil"
+        url: "https://tenisbrasil.uol.com.br/feed/"
+      - nome: "Tenis News"
+        url: "https://tenisnews.com.br/rss"
 
   esportes:
     nome: "Esportes"
@@ -39,46 +42,47 @@ secoes:
     feeds:
       - nome: "ICL Notícias"
         url: "https://iclnoticias.com.br/feed/"
+      - nome: "Nexo Jornal"
+        url: "https://www.nexojornal.com.br/rss.xml"
       - nome: "Revista Piauí"
         url: "https://piaui.folha.uol.com.br/feed/"
-      - nome: "O Globo - Política"
-        url: "https://news.google.com/rss/search?q=site:oglobo.globo.com/politica+when:2d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
       - nome: "O Globo - Capa"
         url: "https://oglobo.globo.com/rss.xml"
 
   niteroi:
     nome: "Niterói"
     feeds:
-      - nome: "Google News - Niterói"
-        url: "https://news.google.com/rss/search?q=Niter%C3%B3i+when:1d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
-      - nome: "A Tribuna RJ"
-        url: "https://www.atribunarj.com.br/feed/"
+      - nome: "Cidade de Niterói"
+        url: "https://cidadedeniteroi.com/feed/"
       - nome: "Enfoco - Niterói"
         url: "https://enfoco.com.br/feed/"
+      - nome: "G1 Rio de Janeiro"
+        url: "https://g1.globo.com/rss/g1/rj/rio-de-janeiro/"
 
   tecnologia:
     nome: "Tecnologia"
     feeds:
-      - nome: "O Globo - Tecnologia"
-        url: "https://news.google.com/rss/search?q=site:oglobo.globo.com+tecnologia+when:2d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+      - nome: "Manual do Usuário"
+        url: "https://manualdousuario.net/feed/"
+      - nome: "Núcleo Jornalismo"
+        url: "https://nucleo.jor.br/rss/"
       - nome: "Tecnoblog"
         url: "https://tecnoblog.net/feed/"
-      - nome: "Hacker News - Frontpage"
-        url: "https://hnrss.org/frontpage?points=150"
 
   cronicas_substack:
     nome: "Crônicas & Substack"
     feeds:
-      - nome: "Revista Piauí (Crônicas e Ensaios)"
-        url: "https://piaui.folha.uol.com.br/feed/"
-      - nome: "O Globo - Opinião / Colunistas"
-        url: "https://news.google.com/rss/search?q=site:oglobo.globo.com/opiniao+when:3d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
-      # Exemplos de Substacks brasileiros e internacionais — troque/adicione seus favoritos!
-      - nome: "Substack - Meio"
+      - nome: "Substack - Farol Jornalismo"
+        url: "https://faroljornalismo.substack.com/feed"
+      - nome: "Substack - Manual do Usuário"
+        url: "https://manualdousuario.substack.com/feed"
+      - nome: "Canal Meio"
         url: "https://www.canalmeio.com.br/feed/"
-      - nome: "Substack - Stratechery / Tech & Cultura (One Useful Thing)"
+      - nome: "Revista Piauí"
+        url: "https://piaui.folha.uol.com.br/feed/"
+      - nome: "Substack - One Useful Thing"
         url: "https://www.oneusefulthing.org/feed"
       - nome: "Substack - Garbage Day"
         url: "https://www.garbageday.email/feed"
-      - nome: "Substack - The New Yorker / Essays (Astral Codex Ten)"
+      - nome: "Substack - Astral Codex Ten"
         url: "https://www.astralcodexten.com/feed"

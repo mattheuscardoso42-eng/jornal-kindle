@@ -268,6 +268,9 @@ Use APENAS IDs exatos que existem no catálogo acima."""
             if not item:
                 continue
             parags = textos_reais.get(item_id) or [item.get("resumo", "")]
+            # Ignora matérias que vieram só com manchete / trecho minúsculo (< 250 chars)
+            if sum(len(p) for p in parags) < 250:
+                continue
             fonte_display = item["fonte"]
             if item.get("autor"):
                 fonte_display = f"{item['fonte']} — por {item['autor']}"

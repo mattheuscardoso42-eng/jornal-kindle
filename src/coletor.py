@@ -28,6 +28,27 @@ def _limpar_html_linha(texto: str, max_chars: int = 450) -> str:
     return limpo
 
 
+def _quebrar_bloco_longo(texto: str, alvo_chars: int = 480) -> list[str]:
+    """Quebra blocos muito longos sem parágrafos (comuns no RSS do ge) em parágrafos legíveis no Kindle."""
+    if len(texto) <= alvo_chars * 1.4:
+        return [texto]
+    import re
+    frases = re.split(r"(?<=[.!?])\s+", texto)
+    resultado: list[str] = []
+    atual: list[str] = []
+    tam = 0
+    for f in frases:
+        atual.append(f)
+        tam += len(f) + 1
+        if tam >= alvo_chars:
+            resultado.append(" ".join(atual).strip())
+            atual = []
+            tam = 0
+    if atual:
+        resultado.append(" ".join(atual).strip())
+    return resultado
+
+
 def _extrair_paragrafos_html(html_bruto: str) -> list[str]:
     """Extrai parágrafos reais limpos de um HTML (ex: content:encoded do RSS)."""
     if not html_bruto:
@@ -35,17 +56,21 @@ def _extrair_paragrafos_html(html_bruto: str) -> list[str]:
     soup = BeautifulSoup(html_bruto, "html.parser")
     for tag in soup(["script", "style", "noscript", "iframe", "figure"]):
         tag.decompose()
+    for br in soup.find_all("br"):
+        br.replace_with("\n")
 
     paragrafos: list[str] = []
     for p in soup.find_all(["p", "blockquote"]):
-        txt = " ".join(p.get_text(" ").split())
-        if len(txt) >= 35:
-            paragrafos.append(txt)
+        for sub in p.get_text("\n").split("\n"):
+            txt = " ".join(sub.split())
+            if len(txt) >= 35:
+                paragrafos.extend(_quebrar_bloco_longo(txt))
 
     if not paragrafos:
-        bruto = " ".join(soup.get_text(" ").split())
-        if len(bruto) >= 35:
-            paragrafos = [bruto]
+        for sub in soup.get_text("\n").split("\n"):
+            txt = " ".join(sub.split())
+            if len(txt) >= 35:
+                paragrafos.extend(_quebrar_bloco_longo(txt))
 
     return paragrafos
 
