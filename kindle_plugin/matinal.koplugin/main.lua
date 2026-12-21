@@ -1,25 +1,23 @@
-local DataStorage = require("datastorage")
 local InfoMessage = require("ui/widget/infomessage")
 local NetworkMgr = require("ui/network/manager")
 local ReaderUI = require("apps/reader/readerui")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
+local http = require("socket.http")
 local json = require("json")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
-local socket = require("socket")
-local http = require("socket.http")
 local ltn12 = require("ltn12")
+local socket = require("socket")
+local socketutil = require("socketutil")
 local _ = require("gettext")
-
-local https_ok, https = pcall(require, "ssl.https")
 
 -- Carrega config.lua da pasta do próprio plugin
 local plugin_dir = debug.getinfo(1, "S").source:match("@(.*/)")
 local cfg_ok, cfg = pcall(dofile, (plugin_dir or "") .. "config.lua")
 if not cfg_ok or type(cfg) ~= "table" then
     cfg = {
-        base_url = "http://192.168.0.89:8765",
+        base_url = "https://mattheuscardoso42-eng.github.io/jornal-kindle",
         dest_dir = "/mnt/us/documents/Jornal",
         auto_sync_on_start = true,
         auto_open_new = true,
@@ -33,19 +31,58 @@ local Matinal = WidgetContainer:extend{
 
 local _checked_this_session = false
 
-local function http_get(url)
+local function http_get_lua(url)
     local chunks = {}
-    local req_fn = (url:sub(1, 8) == "https://" and https_ok) and https.request or http.request
-    http.TIMEOUT = 15
-    local ok, code = req_fn{
-        url = url,
-        sink = ltn12.sink.table(chunks),
-        redirect = true,
-    }
-    if not ok or tonumber(code) ~= 200 then
-        return nil, tostring(code or "erro de conexão")
+    socketutil:set_timeout(socketutil.FILE_BLOCK_TIMEOUT, socketutil.FILE_TOTAL_TIMEOUT)
+    local ok, code, headers, status = pcall(function()
+        return socket.skip(1, http.request{
+            url = url,
+            method = "GET",
+            sink = ltn12.sink.table(chunks),
+            redirect = true,
+            headers = {
+                ["User-Agent"] = "KOReader-Matinal/1.0",
+            },
+        })
+    end)
+    socketutil:reset_timeout()
+    if ok and tonumber(code) == 200 then
+        return table.concat(chunks), nil
     end
-    return table.concat(chunks), nil
+    return nil, tostring(code or status or "erro de conexão")
+end
+
+local function http_get_curl(url)
+    -- Fallback usando curl/wget nativo do Kindle caso LuaSec tenha algum bloqueio de TLS
+    local tmp = "/tmp/matinal_dl.tmp"
+    local safe_url = url:gsub("'", "")
+    local cmd = string.format("curl -fsSL --max-time 25 -o '%s' '%s' 2>/dev/null", tmp, safe_url)
+    local rc = os.execute(cmd)
+    if rc == 0 or rc == true then
+        local f = io.open(tmp, "rb")
+        if f then
+            local data = f:read("*a")
+            f:close()
+            os.remove(tmp)
+            if data and #data > 0 then
+                return data, nil
+            end
+        end
+    end
+    return nil, "falha no curl"
+end
+
+local function http_get(url)
+    local data, err = http_get_lua(url)
+    if data then
+        return data, nil
+    end
+    logger.warn("Matinal: http_get_lua falhou (", err, "), tentando curl...")
+    local data2, err2 = http_get_curl(url)
+    if data2 then
+        return data2, nil
+    end
+    return nil, tostring(err) .. " / " .. tostring(err2)
 end
 
 local function ensure_dir(path)
