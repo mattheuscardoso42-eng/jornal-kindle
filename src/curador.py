@@ -81,7 +81,7 @@ class EdicaoJornal(BaseModel):
 # --- Schema usado APENAS pela IA (curadoria pura: escolhe IDs reais, não escreve matérias!) ---
 
 class SelecaoSecaoIA(BaseModel):
-    id: str = Field(description="ID da seção: vasco, tenis, esportes, politica, niteroi, tecnologia, cronicas_substack")
+    id: str = Field(description="ID da seção: vasco, tenis, esportes, politica, juridico, niteroi, tecnologia, cronicas_substack")
     titulo: str = Field(description="Título da seção, ex: 'Vasco da Gama'")
     itens_ids: list[str] = Field(
         description="Lista ordenada dos IDs exatos (ex: ['vasco_0', 'vasco_2']) das melhores matérias reais coletadas"
@@ -98,7 +98,7 @@ class CuradoriaIA(BaseModel):
         description="Agenda esportiva de HOJE extraída dos textos/feeds reais de jogos de hoje e onde assistir"
     )
     secoes: list[SelecaoSecaoIA] = Field(
-        description="Seleção de IDs reais na ordem: vasco, tenis, esportes, politica, niteroi, tecnologia, cronicas_substack"
+        description="Seleção de IDs reais na ordem: vasco, tenis, esportes, politica, juridico, niteroi, tecnologia, cronicas_substack"
     )
 
 
@@ -225,10 +225,11 @@ Sua tarefa é APENAS:
 - `vasco` ("Vasco da Gama"): 2 a 3 IDs
 - `tenis` ("Tênis"): 2 a 3 IDs
 - `esportes` ("Esportes"): 2 a 3 IDs
-- `politica` ("Política"): 3 a 4 IDs (priorize Revista Piauí, ICL Notícias e O Globo)
+- `politica` ("Política"): 3 a 4 IDs (priorize Revista Piauí, ICL Notícias, Nexo e O Globo)
+- `juridico` ("Notícias Jurídicas"): 2 a 3 IDs (ConJur, JOTA, Agência Brasil Justiça)
 - `niteroi` ("Niterói"): 2 a 3 IDs (notícias reais de Niterói)
 - `tecnologia` ("Tecnologia"): 2 a 3 IDs
-- `cronicas_substack` ("Crônicas & Substack"): 2 a 3 IDs (priorize textos longos/ensaios/crônicas reais de Piauí e Substack)
+- `cronicas_substack` ("Crônicas & Substack"): 2 a 3 IDs (priorize sempre Ronald Rios, Marie Declercq e autores brasileiros parecidos como Gaía Passarelli e Farol Jornalismo)
 
 Use APENAS IDs exatos que existem no catálogo acima."""
 

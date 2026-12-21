@@ -16,9 +16,10 @@ Você pode editá-lo diretamente ou rodar `python avaliar.py` após ler cada edi
 4. **Tênis:** Resultados relevantes de ATP e WTA, desempenho de tenistas brasileiros, rankings e chaves importantes.
 5. **Esportes:** Principais destaques do esporte nacional e internacional além de Vasco e tênis.
 6. **Política:** Análise aprofundada dos fatos políticos no Brasil e no mundo, priorizando contexto, bastidores e impacto real (estilo Revista Piauí, ICL Notícias e O Globo).
-7. **Niterói:** Notícias locais relevantes de Niterói (RJ) — mobilidade (barcas, ponte, trânsito), cultura, cidade, serviços públicos, prefeitura e eventos.
-8. **Tecnologia:** Novidades relevantes de IA, Big Tech, cultura digital, ciência e impacto social da tecnologia.
-9. **Crônicas & Leituras do Substack:** 2 a 3 textos mais autorais, crônicas, ensaios ou destaques de newsletters do Substack e colunistas (Piauí, O Globo, Substack) — aqui o texto pode ser um pouco mais longo e reflexivo.
+7. **Notícias Jurídicas:** Principais decisões do STF, STJ, mudanças legislativas, temas relevantes de Direito e bastidores do Judiciário (ConJur, JOTA, Agência Brasil Justiça).
+8. **Niterói:** Notícias locais relevantes de Niterói (RJ) — mobilidade (barcas, ponte, trânsito), cultura, cidade, serviços públicos, prefeitura e eventos.
+9. **Tecnologia:** Novidades relevantes de IA, Big Tech, cultura digital, ciência e impacto social da tecnologia.
+10. **Crônicas & Leituras do Substack:** 2 a 3 textos mais autorais, crônicas, cultura pop, internet e ensaios — priorizando sempre **Ronald Rios** (*Como se fôssemos amigos*), **Marie Declercq** (*Não prometo nada*) e autores brasileiros na mesma linha (como Gaía Passarelli, Farol Jornalismo, Piauí).
 
 ## Fontes Prioritárias
 - Revista Piauí
@@ -30,4 +31,6 @@ Você pode editá-lo diretamente ou rodar `python avaliar.py` após ler cada edi
 
 ## Preferências Aprendidas com Feedbacks
 *(Esta seção é atualizada automaticamente conforme você avalia as edições com `python avaliar.py`)*
-- Ainda sem feedbacks registrados — primeira edição servirá como linha de base.
+- [2026-12-20] Matérias devem ser SEMPRE textos reais na íntegra dos veículos/autores originais (IA faz apenas curadoria). Nunca incluir matérias que venham só com manchete.
+- [2026-12-20] Priorizar sempre textos de Ronald Rios (Como se fôssemos amigos), Marie Declercq (Não prometo nada) e autores brasileiros parecidos (crônicas, cultura pop, internet, humor ácido/inteligente).
+- [2026-12-20] Incluir seção fixa de Notícias Jurídicas (ConJur, JOTA, Agência Brasil Justiça).

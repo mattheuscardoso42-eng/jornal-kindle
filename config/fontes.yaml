@@ -49,6 +49,16 @@ secoes:
       - nome: "O Globo - Capa"
         url: "https://oglobo.globo.com/rss.xml"
 
+  juridico:
+    nome: "Notícias Jurídicas"
+    feeds:
+      - nome: "ConJur (Consultor Jurídico)"
+        url: "https://www.conjur.com.br/feed/"
+      - nome: "JOTA"
+        url: "https://www.jota.info/feed"
+      - nome: "Agência Brasil - Justiça"
+        url: "https://agenciabrasil.ebc.com.br/rss/justica/feed.xml"
+
   niteroi:
     nome: "Niterói"
     feeds:
@@ -72,6 +82,12 @@ secoes:
   cronicas_substack:
     nome: "Crônicas & Substack"
     feeds:
+      - nome: "Substack - Ronald Rios (Como se fôssemos amigos)"
+        url: "https://ronaldrios.substack.com/feed"
+      - nome: "Substack - Marie Declercq (Não prometo nada)"
+        url: "https://naoprometonada.substack.com/feed"
+      - nome: "Substack - Gaía Passarelli (Tá Todo Mundo Tentando)"
+        url: "https://gaiapassarelli.substack.com/feed"
       - nome: "Substack - Farol Jornalismo"
         url: "https://faroljornalismo.substack.com/feed"
       - nome: "Substack - Manual do Usuário"
@@ -84,5 +100,3 @@ secoes:
         url: "https://www.oneusefulthing.org/feed"
       - nome: "Substack - Garbage Day"
         url: "https://www.garbageday.email/feed"
-      - nome: "Substack - Astral Codex Ten"
-        url: "https://www.astralcodexten.com/feed"
