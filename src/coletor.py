@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -17,12 +18,77 @@ USER_AGENT = (
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 
+# Padrões de chamadas de outras matérias, CTAs de sites e legendas de foto sem imagem
+_PADROES_RUIDO = re.compile(
+    r"^("
+    r"\+\s+|"
+    r"leia\s+(tamb[eé]m|mais)\b|"
+    r"veja\s+(tamb[eé]m|mais)\b|"
+    r"saiba\s+mais\b|"
+    r"confira\s+(tamb[eé]m|mais|a\s+lista|os\s+detalhes)?\s*:|"
+    r"assista\s*:|"
+    r"ou[çc]a\s*:|"
+    r"adicione\s+o\s+ge\b|"
+    r"siga\s+o\s+|"
+    r"entre\s+no\s+canal\b|"
+    r"receba\s+(as\s+)?not[ií]cias\b|"
+    r"inscreva-se\b|"
+    r"assine\s+(o|a|j[aá]|agora)\b|"
+    r"clique\s+aqui\b|"
+    r"compartilhe\b|"
+    r"foto\s*:|"
+    r"cr[eé]dito\s*:|"
+    r"reprodu[çc][aã]o\s*[:/]"
+    r")",
+    re.IGNORECASE,
+)
+
+_PADRAO_LEGENDA_FOTO = re.compile(r"\s+[—–-]\s*Foto\s*:", re.IGNORECASE)
+
+_CLASSES_RUIDO = (
+    "related",
+    "leia-mais",
+    "leia-tambem",
+    "read-more",
+    "saiba-mais",
+    "newsletter",
+    "subscribe",
+    "share",
+    "social",
+    "banner",
+    "ad-",
+    "promo",
+    "mc-side-item",
+    "content-media__description",
+    "wall-paywall",
+)
+
+
+def _normalizar_espacos(texto: str) -> str:
+    txt = " ".join(texto.split())
+    # Remove espaço indevido antes de pontuação (ex: "Vasco , que" -> "Vasco, que")
+    txt = re.sub(r"\s+([,.;:!?])", r"\1", txt)
+    txt = re.sub(r"([(\[“«])\s+", r"\1", txt)
+    txt = re.sub(r"\s+([)\]”»])", r"\1", txt)
+    return txt.strip()
+
+
+def _eh_paragrafo_ruido(texto: str) -> bool:
+    t = texto.strip()
+    if len(t) < 30:
+        return True
+    if _PADROES_RUIDO.search(t):
+        return True
+    if _PADRAO_LEGENDA_FOTO.search(t) and len(t) < 220:
+        return True
+    return False
+
 
 def _limpar_html_linha(texto: str, max_chars: int = 450) -> str:
     if not texto:
         return ""
     soup = BeautifulSoup(texto, "html.parser")
-    limpo = " ".join(soup.get_text(" ").split())
+    limpo = _normalizar_espacos(soup.get_text(" "))
     if len(limpo) > max_chars:
         limpo = limpo[:max_chars].rsplit(" ", 1)[0] + "..."
     return limpo
@@ -32,7 +98,6 @@ def _quebrar_bloco_longo(texto: str, alvo_chars: int = 480) -> list[str]:
     """Quebra blocos muito longos sem parágrafos (comuns no RSS do ge) em parágrafos legíveis no Kindle."""
     if len(texto) <= alvo_chars * 1.4:
         return [texto]
-    import re
     frases = re.split(r"(?<=[.!?])\s+", texto)
     resultado: list[str] = []
     atual: list[str] = []
@@ -49,27 +114,62 @@ def _quebrar_bloco_longo(texto: str, alvo_chars: int = 480) -> list[str]:
     return resultado
 
 
+def _remover_blocos_ruido_soup(soup: BeautifulSoup) -> None:
+    """Remove elementos de navegação, relacionados, figuras/legendas e banners antes da extração."""
+    for tag in soup(["script", "style", "noscript", "iframe", "figure", "figcaption", "aside", "nav", "footer", "form"]):
+        tag.decompose()
+
+    for el in list(soup.find_all(True)):
+        classes = " ".join(el.get("class") or []).lower()
+        el_id = (el.get("id") or "").lower()
+        alvo = f"{classes} {el_id}"
+        if any(c in alvo for c in _CLASSES_RUIDO):
+            el.decompose()
+
+
+def _eh_paragrafo_so_link(tag: Any, texto_limpo: str) -> bool:
+    """Detecta parágrafos que são apenas uma chamada/link para outra matéria."""
+    if not texto_limpo:
+        return True
+    links = tag.find_all("a")
+    if not links:
+        return False
+    texto_links = " ".join(_normalizar_espacos(a.get_text(" ")) for a in links)
+    # Se quase todo o parágrafo (>= 85%) for link e não for um bloco longo de texto, é chamada de outra matéria
+    if len(texto_limpo) < 220 and (len(texto_links) / max(len(texto_limpo), 1)) >= 0.85:
+        return True
+    return False
+
+
 def _extrair_paragrafos_html(html_bruto: str) -> list[str]:
-    """Extrai parágrafos reais limpos de um HTML (ex: content:encoded do RSS)."""
+    """Extrai parágrafos reais limpos de um HTML preservando TODAS as palavras dentro de tags inline."""
     if not html_bruto:
         return []
     soup = BeautifulSoup(html_bruto, "html.parser")
-    for tag in soup(["script", "style", "noscript", "iframe", "figure"]):
-        tag.decompose()
+    _remover_blocos_ruido_soup(soup)
+
     for br in soup.find_all("br"):
-        br.replace_with("\n")
+        br.replace_with(" __BR__ ")
 
     paragrafos: list[str] = []
-    for p in soup.find_all(["p", "blockquote"]):
-        for sub in p.get_text("\n").split("\n"):
-            txt = " ".join(sub.split())
-            if len(txt) >= 35:
-                paragrafos.extend(_quebrar_bloco_longo(txt))
+    blocos = soup.find_all(["p", "blockquote"])
 
-    if not paragrafos:
-        for sub in soup.get_text("\n").split("\n"):
-            txt = " ".join(sub.split())
-            if len(txt) >= 35:
+    if blocos:
+        for p in blocos:
+            # IMPORTANTE: usar separador " " (nunca "\n") para não quebrar palavras em <a>, <strong>, <em>!
+            bruto = p.get_text(" ")
+            texto_inteiro = _normalizar_espacos(bruto.replace("__BR__", " "))
+            if _eh_paragrafo_so_link(p, texto_inteiro):
+                continue
+            for parte in bruto.split("__BR__"):
+                txt = _normalizar_espacos(parte)
+                if not _eh_paragrafo_ruido(txt):
+                    paragrafos.extend(_quebrar_bloco_longo(txt))
+    else:
+        bruto = soup.get_text(" ")
+        for parte in bruto.split("__BR__"):
+            txt = _normalizar_espacos(parte)
+            if not _eh_paragrafo_ruido(txt):
                 paragrafos.extend(_quebrar_bloco_longo(txt))
 
     return paragrafos
@@ -134,7 +234,6 @@ def _coletar_um_feed(
             content_html = entry.get("content")[0].get("value", "")
         summary_html = entry.get("summary") or entry.get("description") or ""
 
-        # Preserva o texto real mais completo presente no próprio RSS
         html_melhor = content_html if len(content_html) >= len(summary_html) else summary_html
         paragrafos_rss = _extrair_paragrafos_html(html_melhor)
         resumo = _limpar_html_linha(summary_html or content_html, max_chars=420)
@@ -186,7 +285,6 @@ def coletar_todas_fontes(caminho_yaml: Path) -> dict[str, dict[str, Any]]:
             else:
                 resultado[sec_id]["itens"].extend(itens)
 
-    # Deduplicar por título normalizado e atribuir ID único a cada matéria real
     for sec_id, dados in resultado.items():
         vistos: set[str] = set()
         unicos = []
@@ -201,17 +299,27 @@ def coletar_todas_fontes(caminho_yaml: Path) -> dict[str, dict[str, Any]]:
     return resultado
 
 
+def _pre_limpar_pagina_web(html_pagina: str) -> str:
+    """Remove blocos de 'Leia também', legendas de foto e parágrafos que são só links antes do trafilatura."""
+    soup = BeautifulSoup(html_pagina, "html.parser")
+    _remover_blocos_ruido_soup(soup)
+    for p in list(soup.find_all("p")):
+        txt = _normalizar_espacos(p.get_text(" "))
+        if _eh_paragrafo_so_link(p, txt) or _PADROES_RUIDO.search(txt):
+            p.decompose()
+    return str(soup)
+
+
 def extrair_texto_real_artigo(item: dict[str, Any], max_paragrafos: int = 18) -> list[str]:
     """
     Obtém os parágrafos REAIS publicados pelo veículo/autor:
-    1) Usa o texto completo do próprio RSS quando já vier na íntegra (Substack, ICL, Piauí, etc.)
-    2) Caso contrário, baixa a página original e extrai com trafilatura.
+    1) Usa o texto completo do próprio RSS quando já vier na íntegra (Substack, ConJur, JOTA, Enfoco, etc.)
+    2) Caso contrário, baixa a página original, limpa chamadas/ruídos e extrai com trafilatura.
     3) Se houver paywall ou bloqueio, usa o trecho real disponível no RSS (nunca texto inventado).
     """
     parags_rss: list[str] = item.get("paragrafos_rss") or []
     chars_rss = sum(len(p) for p in parags_rss)
 
-    # Se o RSS já trouxe o texto completo (>= 900 caracteres), usamos direto!
     if chars_rss >= 900:
         return parags_rss[:max_paragrafos]
 
@@ -225,17 +333,18 @@ def extrair_texto_real_artigo(item: dict[str, Any], max_paragrafos: int = 18) ->
             ) as client:
                 resp = client.get(url)
                 if resp.status_code == 200 and resp.text:
+                    html_limpo = _pre_limpar_pagina_web(resp.text)
                     extraido = trafilatura.extract(
-                        resp.text,
+                        html_limpo,
                         include_comments=False,
                         include_tables=False,
                         no_fallback=False,
                     )
                     if extraido:
                         parags_web = [
-                            p.strip()
+                            _normalizar_espacos(p)
                             for p in extraido.split("\n")
-                            if len(p.strip()) >= 35
+                            if not _eh_paragrafo_ruido(_normalizar_espacos(p))
                         ]
                         if sum(len(p) for p in parags_web) > chars_rss:
                             return parags_web[:max_paragrafos]
