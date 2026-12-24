@@ -120,6 +120,8 @@ def _remover_blocos_ruido_soup(soup: BeautifulSoup) -> None:
         tag.decompose()
 
     for el in list(soup.find_all(True)):
+        if not getattr(el, "attrs", None):
+            continue
         classes = " ".join(el.get("class") or []).lower()
         el_id = (el.get("id") or "").lower()
         alvo = f"{classes} {el_id}"
