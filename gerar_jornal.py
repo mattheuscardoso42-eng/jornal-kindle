@@ -4,12 +4,13 @@ import argparse
 import json
 import os
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 from src.coletor import coletar_todas_fontes
-from src.curador import curar_edicao
+from src.curador import EdicaoJornal, curar_edicao
 from src.enviador import copiar_para_kindle_usb, enviar_para_kindle_email
 from src.gerador_epub import gerar_epub
 
@@ -18,6 +19,41 @@ CONFIG_DIR = BASE_DIR / "config"
 EDICOES_DIR = BASE_DIR / "edicoes"
 HISTORICO_DIR = BASE_DIR / "historico"
 ESTADO_FILE = HISTORICO_DIR / "estado.json"
+PUBLICADOS_FILE = HISTORICO_DIR / "publicados.json"
+
+
+def _carregar_publicados() -> tuple[list[dict[str, str]], set[str], set[str]]:
+    """Carrega URLs e títulos já publicados nos últimos 45 dias para nunca repetir matérias."""
+    HISTORICO_DIR.mkdir(parents=True, exist_ok=True)
+    if not PUBLICADOS_FILE.exists():
+        return [], set(), set()
+    try:
+        registros: list[dict[str, str]] = json.loads(PUBLICADOS_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return [], set(), set()
+
+    corte = (datetime.now(timezone.utc) - timedelta(days=45)).strftime("%Y-%m-%d")
+    recentes = [r for r in registros if r.get("data", "") >= corte]
+    urls = {r["url"].strip().rstrip("/") for r in recentes if r.get("url")}
+    titulos = {r["titulo"].lower().strip() for r in recentes if r.get("titulo")}
+    return recentes, urls, titulos
+
+
+def _registrar_publicados(registros_atuais: list[dict[str, str]], edicao: EdicaoJornal) -> None:
+    for sec in edicao.secoes:
+        for mat in sec.materias:
+            registros_atuais.append(
+                {
+                    "data": edicao.data_iso,
+                    "secao": sec.id,
+                    "titulo": mat.titulo.strip(),
+                    "url": (mat.url or "").strip().rstrip("/"),
+                }
+            )
+    PUBLICADOS_FILE.write_text(
+        json.dumps(registros_atuais, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 
 
 def _proximo_numero_edicao() -> int:
@@ -59,9 +95,14 @@ def main() -> int:
 
     print(f"=== {nome_jornal} — Edição nº {numero_edicao} ===")
     print("1/4 Coletando feeds RSS configurados...")
-    dados_rss = coletar_todas_fontes(CONFIG_DIR / "fontes.yaml")
+    registros_pub, urls_pub, titulos_pub = _carregar_publicados()
+    dados_rss = coletar_todas_fontes(
+        CONFIG_DIR / "fontes.yaml",
+        ja_publicados_urls=urls_pub,
+        ja_publicados_titulos=titulos_pub,
+    )
     total_itens = sum(len(s["itens"]) for s in dados_rss.values())
-    print(f"-> {total_itens} itens coletados de {len(dados_rss)} seções.")
+    print(f"-> {total_itens} itens inéditos coletados de {len(dados_rss)} seções.")
 
     print("2/4 Curando e redigindo a edição com Gemini...")
     edicao = curar_edicao(
@@ -88,6 +129,7 @@ def main() -> int:
     print(f"-> EPUB gerado: {arquivo_epub}")
 
     _salvar_estado(numero_edicao, edicao.data_iso, arquivo_epub)
+    _registrar_publicados(registros_pub, edicao)
 
     # Atualiza latest.json para o plugin matinal.koplugin no KOReader
     latest_meta = {

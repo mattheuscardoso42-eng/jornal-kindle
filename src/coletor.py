@@ -262,9 +262,15 @@ def _coletar_um_feed(
     return secao_id, selecionados, None
 
 
-def coletar_todas_fontes(caminho_yaml: Path) -> dict[str, dict[str, Any]]:
+def coletar_todas_fontes(
+    caminho_yaml: Path,
+    ja_publicados_urls: set[str] | None = None,
+    ja_publicados_titulos: set[str] | None = None,
+) -> dict[str, dict[str, Any]]:
     cfg = yaml.safe_load(caminho_yaml.read_text(encoding="utf-8"))
     secoes_cfg: dict[str, Any] = cfg.get("secoes", {})
+    urls_vistas = ja_publicados_urls or set()
+    titulos_vistos = ja_publicados_titulos or set()
 
     resultado: dict[str, dict[str, Any]] = {
         sec_id: {"nome": sec_data["nome"], "itens": []}
@@ -274,10 +280,16 @@ def coletar_todas_fontes(caminho_yaml: Path) -> dict[str, dict[str, Any]]:
     tarefas = []
     with ThreadPoolExecutor(max_workers=10) as pool:
         for sec_id, sec_data in secoes_cfg.items():
-            janela = 168 if sec_id in ("cronicas_substack", "politica") else 48
+            # Substacks/crônicas são semanais: olhamos até 30 dias para sempre achar textos inéditos
+            if sec_id == "cronicas_substack":
+                janela, limite = 720, 15
+            elif sec_id in ("politica", "juridico", "tecnologia"):
+                janela, limite = 168, 12
+            else:
+                janela, limite = 72, 10
             for feed_cfg in sec_data.get("feeds", []):
                 tarefas.append(
-                    pool.submit(_coletar_um_feed, sec_id, feed_cfg, 8, janela)
+                    pool.submit(_coletar_um_feed, sec_id, feed_cfg, limite, janela)
                 )
 
         for fut in as_completed(tarefas):
@@ -287,16 +299,27 @@ def coletar_todas_fontes(caminho_yaml: Path) -> dict[str, dict[str, Any]]:
             else:
                 resultado[sec_id]["itens"].extend(itens)
 
+    ignorados = 0
     for sec_id, dados in resultado.items():
         vistos: set[str] = set()
         unicos = []
         for item in dados["itens"]:
-            chave = item["titulo"].lower().strip()
-            if chave not in vistos:
-                vistos.add(chave)
+            chave_titulo = item["titulo"].lower().strip()
+            chave_url = (item.get("url") or "").strip().rstrip("/")
+            # Pula matérias que já saíram em edições anteriores (exceto agenda esportiva do dia)
+            if sec_id != "agenda_esportiva" and (
+                chave_titulo in titulos_vistos or (chave_url and chave_url in urls_vistas)
+            ):
+                ignorados += 1
+                continue
+            if chave_titulo not in vistos:
+                vistos.add(chave_titulo)
                 item["id"] = f"{sec_id}_{len(unicos)}"
                 unicos.append(item)
         dados["itens"] = unicos
+
+    if ignorados:
+        print(f"-> {ignorados} matérias já publicadas em edições anteriores foram filtradas.", flush=True)
 
     return resultado
 

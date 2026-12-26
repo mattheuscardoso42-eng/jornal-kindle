@@ -54,11 +54,11 @@ jobs:
         with:
           path: public
 
-      - name: Salvar número da edição no histórico
+      - name: Salvar número da edição e histórico de matérias publicadas
         run: |
           git config user.name "Jornal Bot"
           git config user.email "bot@users.noreply.github.com"
-          git add historico/estado.json
+          git add historico/estado.json historico/publicados.json
           git diff --cached --quiet || git commit -m "chore: registra edição $(date +%Y-%m-%d)"
           git push
 

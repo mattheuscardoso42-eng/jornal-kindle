@@ -34,3 +34,4 @@ Você pode editá-lo diretamente ou rodar `python avaliar.py` após ler cada edi
 - [2026-12-20] Matérias devem ser SEMPRE textos reais na íntegra dos veículos/autores originais (IA faz apenas curadoria). Nunca incluir matérias que venham só com manchete.
 - [2026-12-20] Priorizar sempre textos de Ronald Rios (Como se fôssemos amigos), Marie Declercq (Não prometo nada) e autores brasileiros parecidos (crônicas, cultura pop, internet, humor ácido/inteligente).
 - [2026-12-20] Incluir seção fixa de Notícias Jurídicas (ConJur, JOTA, Agência Brasil Justiça).
+- [2026-12-26] Nunca repetir matérias ou crônicas já publicadas em edições anteriores (deduplicação automática de 45 dias ativa via historico/publicados.json).
